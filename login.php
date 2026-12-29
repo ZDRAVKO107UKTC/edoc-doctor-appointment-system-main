@@ -45,69 +45,32 @@
         
         $error='<label for="promter" class="form-label"></label>';
 
-        $result= $database->query("select * from webuser where email='$email'");
-        if($result->num_rows==1){
-            $utype=$result->fetch_assoc()['usertype'];
-            if ($utype=='p'){
-                //TODO
-                $checker = $database->query("select * from patient where pemail='$email' and ppassword='$password'");
-                if ($checker->num_rows==1){
-
-
-                    //   Пациент dashbord
-                    $_SESSION['user']=$email;
-                    $_SESSION['usertype']='p';
-                    
-                    header('location: patient/index.php');
-
-                }else{
-                    $error='<label for="promter" class="form-label" style="color:rgb(255, 62, 62);text-align:center;">Грешни данни: невалиден имейл или парола</label>';
-                }
-
-            }elseif($utype=='a'){
-                //TODO
-                $checker = $database->query("select * from admin where aemail='$email' and apassword='$password'");
-                if ($checker->num_rows==1){
-
-
-                    //   Admin dashbord
-                    $_SESSION['user']=$email;
-                    $_SESSION['usertype']='a';
-                    
-                    header('location: admin/index.php');
-
-                }else{
-                    $error='<label for="promter" class="form-label" style="color:rgb(255, 62, 62);text-align:center;">Грешни данни: невалиден имейл или парола</label>';
-                }
-
-
-            }elseif($utype=='d'){
-                //TODO
-                $checker = $database->query("select * from doctor where docemail='$email' and docpassword='$password'");
-                if ($checker->num_rows==1){
-
-
-                    //   doctor dashbord
-                    $_SESSION['user']=$email;
-                    $_SESSION['usertype']='d';
-                    header('location: doctor/index.php');
-
-                }else{
-                    $error='<label for="promter" class="form-label" style="color:rgb(255, 62, 62);text-align:center;">Грешни данни: невалиден имейл или парола</label>';
-                }
-
-            }
-            
-        }else{
-            $error='<label for="promter" class="form-label" style="color:rgb(255, 62, 62);text-align:center;">Не е намерен акаунт с този имейл.</label>';
+        $accounts=array(
+            'p'=>array('patient','pemail','ppassword','patient/index.php'),
+            'a'=>array('admin','aemail','apassword','admin/index.php'),
+            'd'=>array('doctor','docemail','docpassword','doctor/index.php'),
+        );
+        $user=$database->execute_query("select usertype from webuser where email=?", [$email])->fetch_assoc();
+        $signedin=false;
+        if($user && isset($accounts[$user['usertype']])){
+            // Table and column names come from the fixed list above, never from the request.
+            [$table,$emailcol,$passcol,$home]=$accounts[$user['usertype']];
+            $row=$database->execute_query("select $passcol as password from $table where $emailcol=?", [$email])->fetch_assoc();
+            $signedin=$row && password_matches($password,$row['password']);
         }
 
+        if($signedin){
+            if(password_needs_rehash($row['password'],PASSWORD_DEFAULT)){
+                $database->execute_query("update $table set $passcol=? where $emailcol=?", [password_hash($password,PASSWORD_DEFAULT),$email]);
+            }
+            session_regenerate_id(true);
+            $_SESSION['user']=$email;
+            $_SESSION['usertype']=$user['usertype'];
+            header('location: '.$home);
+            exit;
+        }
+        $error='<label for="promter" class="form-label" style="color:rgb(255, 62, 62);text-align:center;">Грешни данни: невалиден имейл или парола</label>';
 
-
-
-
-
-        
     }else{
         $error='<label for="promter" class="form-label">&nbsp;</label>';
     }
@@ -133,7 +96,7 @@
                 </td>
             </tr>
             <tr>
-                <form action="" method="POST" >
+                <form action="" method="POST" ><?php echo csrf_field(); ?>
                 <td class="label-td">
                     <label for="useremail" class="form-label">Имейл: </label>
                 </td>

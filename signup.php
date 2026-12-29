@@ -41,10 +41,8 @@ if($_POST){
         'nic'=>$_POST['nic'],
         'dob'=>$_POST['dob']
     );
-
-
-    print_r($_SESSION["personal"]);
     header("location: create-account.php");
+    exit;
 
 
 

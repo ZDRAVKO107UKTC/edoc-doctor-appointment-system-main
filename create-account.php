@@ -42,7 +42,10 @@ include("connection.php");
 
 if($_POST){
 
-    $result= $database->query("select * from webuser");
+    if(empty($_SESSION["personal"])){
+        header("location: signup.php");
+        exit;
+    }
 
     $fname=$_SESSION['personal']['fname'];
     $lname=$_SESSION['personal']['lname'];
@@ -55,7 +58,7 @@ if($_POST){
     $newpassword=$_POST['newpassword'];
     $cpassword=$_POST['cpassword'];
     
-    if ($newpassword==$cpassword){
+    if ($newpassword===$cpassword){
         $sqlmain= "select * from webuser where email=?;";
         $stmt = $database->prepare($sqlmain);
         $stmt->bind_param("s",$email);
@@ -65,15 +68,16 @@ if($_POST){
             $error='<label for="promter" class="form-label" style="color:rgb(255, 62, 62);text-align:center;">Вече има акаунт с този имейл адрес.</label>';
         }else{
             //TODO
-            $database->query("insert into patient(pemail,pname,ppassword, paddress, pnic,pdob,ptel) values('$email','$name','$newpassword','$address','$nic','$dob','$tele');");
-            $database->query("insert into webuser values('$email','p')");
+            $database->execute_query("insert into patient(pemail,pname,ppassword,paddress,pnic,pdob,ptel) values(?,?,?,?,?,?,?)", [$email,$name,password_hash($newpassword,PASSWORD_DEFAULT),$address,$nic,$dob,$tele]);
+            $database->execute_query("insert into webuser values(?,'p')", [$email]);
+            session_regenerate_id(true);
 
-            //print_r("insert into patient values($pid,'$email','$fname','$lname','$newpassword','$address','$nic','$dob','$tele');");
             $_SESSION["user"]=$email;
             $_SESSION["usertype"]="p";
             $_SESSION["username"]=$fname;
 
             header('Location: patient/index.php');
+            exit;
             $error='<label for="promter" class="form-label" style="color:rgb(255, 62, 62);text-align:center;"></label>';
         }
         
@@ -102,7 +106,7 @@ if($_POST){
                 </td>
             </tr>
             <tr>
-                <form action="" method="POST" >
+                <form action="" method="POST" ><?php echo csrf_field(); ?>
                 <td class="label-td" colspan="2">
                     <label for="newemail" class="form-label">Имейл: </label>
                 </td>

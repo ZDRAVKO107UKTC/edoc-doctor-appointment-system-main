@@ -1,4 +1,5 @@
 
+SET NAMES utf8mb4;
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 SET AUTOCOMMIT = 0;
 START TRANSACTION;
@@ -11,12 +12,12 @@ CREATE TABLE IF NOT EXISTS `admin` (
   `aemail` varchar(255) NOT NULL,
   `apassword` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`aemail`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 
 INSERT INTO `admin` (`aemail`, `apassword`) VALUES
-('admin@edoc.com', '123');
+('admin@edoc.com', '$2y$10$Nl8TZP48WrDTuOTggZsO/OM3icZTb6YihgEjOP8IToyeBwaV/URKS');
 
 
 DROP TABLE IF EXISTS `appointment`;
@@ -29,7 +30,7 @@ CREATE TABLE IF NOT EXISTS `appointment` (
   PRIMARY KEY (`appoid`),
   KEY `pid` (`pid`),
   KEY `scheduleid` (`scheduleid`)
-) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
 
 
 INSERT INTO `appointment` (`appoid`, `pid`, `apponum`, `scheduleid`, `appodate`) VALUES
@@ -47,10 +48,10 @@ CREATE TABLE IF NOT EXISTS `doctor` (
   `specialties` int(2) DEFAULT NULL,
   PRIMARY KEY (`docid`),
   KEY `specialties` (`specialties`)
-) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
 
 INSERT INTO `doctor` (`docid`, `docemail`, `docname`, `docpassword`, `docnic`, `doctel`, `specialties`) VALUES
-(1, 'doctor@edoc.com', 'Тестов лекар', '123', '000000000', '0110000000', 1);
+(1, 'doctor@edoc.com', 'Тестов лекар', '$2y$10$Nl8TZP48WrDTuOTggZsO/OM3icZTb6YihgEjOP8IToyeBwaV/URKS', '000000000', '0110000000', 1);
 DROP TABLE IF EXISTS `patient`;
 CREATE TABLE IF NOT EXISTS `patient` (
   `pid` int(11) NOT NULL AUTO_INCREMENT,
@@ -62,13 +63,13 @@ CREATE TABLE IF NOT EXISTS `patient` (
   `pdob` date DEFAULT NULL,
   `ptel` varchar(15) DEFAULT NULL,
   PRIMARY KEY (`pid`)
-) ENGINE=MyISAM AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4;
 
 
 
 INSERT INTO `patient` (`pid`, `pemail`, `pname`, `ppassword`, `paddress`, `pnic`, `pdob`, `ptel`) VALUES
-(1, 'patient@edoc.com', 'Тестов пациент', '123', 'България', '0000000000', '2000-01-01', '0120000000'),
-(2, 'emhashenudara@gmail.com', 'Потребител Тест', '123', 'България', '0110000000', '2022-06-03', '0700000000');
+(1, 'patient@edoc.com', 'Тестов пациент', '$2y$10$Nl8TZP48WrDTuOTggZsO/OM3icZTb6YihgEjOP8IToyeBwaV/URKS', 'България', '0000000000', '2000-01-01', '0120000000'),
+(2, 'emhashenudara@gmail.com', 'Потребител Тест', '$2y$10$Nl8TZP48WrDTuOTggZsO/OM3icZTb6YihgEjOP8IToyeBwaV/URKS', 'България', '0110000000', '2022-06-03', '0700000000');
 
 
 
@@ -82,7 +83,7 @@ CREATE TABLE IF NOT EXISTS `schedule` (
   `nop` int(4) DEFAULT NULL,
   PRIMARY KEY (`scheduleid`),
   KEY `docid` (`docid`)
-) ENGINE=MyISAM AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4;
 
 
 
@@ -102,7 +103,7 @@ CREATE TABLE IF NOT EXISTS `specialties` (
   `id` int(2) NOT NULL,
   `sname` varchar(50) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 
@@ -171,7 +172,7 @@ CREATE TABLE IF NOT EXISTS `webuser` (
   `email` varchar(255) NOT NULL,
   `usertype` char(1) DEFAULT NULL,
   PRIMARY KEY (`email`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 START TRANSACTION;
 
@@ -182,6 +183,3 @@ INSERT INTO `webuser` (`email`, `usertype`) VALUES
 ('emhashenudara@gmail.com', 'p');
 COMMIT;
 
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;

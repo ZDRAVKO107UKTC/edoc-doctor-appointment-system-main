@@ -33,10 +33,12 @@
     if(isset($_SESSION["user"])){
         if(($_SESSION["user"])=="" or $_SESSION['usertype']!='a'){
             header("location: ../login.php");
+            exit;
         }
 
     }else{
         header("location: ../login.php");
+        exit;
     }
     
 
@@ -102,7 +104,7 @@
                             
                             <td colspan="2" class="nav-bar" >
                                 
-                                <form action="doctors.php" method="post" class="header-search">
+                                <form action="doctors.php" method="post" class="header-search"><?php echo csrf_field(); ?>
         
                                     <input type="search" name="search" class="input-text header-searchbar" placeholder="Търсене по лекар или имейл" list="doctors">&nbsp;&nbsp;
                                     
@@ -114,8 +116,8 @@
                                             $row00=$list11->fetch_assoc();
                                             $d=$row00["docname"];
                                             $c=$row00["docemail"];
-                                            echo "<option value='$d'><br/>";
-                                            echo "<option value='$c'><br/>";
+                                            echo '<option value="'.e($d).'"><br/>';
+                                            echo '<option value="'.e($c).'"><br/>';
                                         };
         
                                     echo ' </datalist>';
@@ -141,8 +143,8 @@
 
                                 $patientrow = $database->query("select  * from  patient;");
                                 $doctorrow = $database->query("select  * from  doctor;");
-                                $appointmentrow = $database->query("select  * from  appointment where appodate>='$today';");
-                                $schedulerow = $database->query("select  * from  schedule where scheduledate='$today';");
+                                $appointmentrow = $database->execute_query("select  * from  appointment where appodate>=?;", [$today]);
+                                $schedulerow = $database->execute_query("select  * from  schedule where scheduledate=?;", [$today]);
 
 
                                 ?>
@@ -290,9 +292,10 @@
                                         
                                             <?php
                                             $nextweek=date("Y-m-d",strtotime("+1 week"));
-                                            $sqlmain= "select appointment.appoid,schedule.scheduleid,schedule.title,doctor.docname,patient.pname,schedule.scheduledate,schedule.scheduletime,appointment.apponum,appointment.appodate from schedule inner join appointment on schedule.scheduleid=appointment.scheduleid inner join patient on patient.pid=appointment.pid inner join doctor on schedule.docid=doctor.docid  where schedule.scheduledate>='$today'  and schedule.scheduledate<='$nextweek' order by schedule.scheduledate desc";
+                                            $sqlmain= "select appointment.appoid,schedule.scheduleid,schedule.title,doctor.docname,patient.pname,schedule.scheduledate,schedule.scheduletime,appointment.apponum,appointment.appodate from schedule inner join appointment on schedule.scheduleid=appointment.scheduleid inner join patient on patient.pid=appointment.pid inner join doctor on schedule.docid=doctor.docid  where schedule.scheduledate>=?  and schedule.scheduledate<=? order by schedule.scheduledate desc";
+                                            $sqlmain_params=[$today, $nextweek];
 
-                                                $result= $database->query($sqlmain);
+                                                $result= $database->execute_query($sqlmain, $sqlmain_params);
                 
                                                 if($result->num_rows==0){
                                                     echo '<tr>
@@ -327,22 +330,22 @@
 
 
                                                         <td style="text-align:center;font-size:23px;font-weight:500; color: var(--btnnicetext);padding:20px;">
-                                                            '.$apponum.'
+                                                            '.e($apponum).'
                                                             
                                                         </td>
 
                                                         <td style="font-weight:600;"> &nbsp;'.
                                                         
-                                                        substr($pname,0,25)
+                                                        e(mb_substr((string)$pname,0,25))
                                                         .'</td >
                                                         <td style="font-weight:600;"> &nbsp;'.
                                                         
-                                                            substr($docname,0,25)
+                                                            e(mb_substr((string)$docname,0,25))
                                                             .'</td >
                                                            
                                                         
                                                         <td>
-                                                        '.substr($title,0,15).'
+                                                        '.e(mb_substr((string)$title,0,15)).'
                                                         </td>
 
                                                     </tr>';
@@ -386,8 +389,9 @@
                                         
                                             <?php
                                             $nextweek=date("Y-m-d",strtotime("+1 week"));
-                                            $sqlmain= "select schedule.scheduleid,schedule.title,doctor.docname,schedule.scheduledate,schedule.scheduletime,schedule.nop from schedule inner join doctor on schedule.docid=doctor.docid  where schedule.scheduledate>='$today' and schedule.scheduledate<='$nextweek' order by schedule.scheduledate desc"; 
-                                                $result= $database->query($sqlmain);
+                                            $sqlmain= "select schedule.scheduleid,schedule.title,doctor.docname,schedule.scheduledate,schedule.scheduletime,schedule.nop from schedule inner join doctor on schedule.docid=doctor.docid  where schedule.scheduledate>=? and schedule.scheduledate<=? order by schedule.scheduledate desc";
+                                            $sqlmain_params=[$today, $nextweek]; 
+                                                $result= $database->execute_query($sqlmain, $sqlmain_params);
                 
                                                 if($result->num_rows==0){
                                                     echo '<tr>
@@ -417,13 +421,13 @@
                                                     $nop=$row["nop"];
                                                     echo '<tr>
                                                         <td style="padding:20px;"> &nbsp;'.
-                                                        substr($title,0,30)
+                                                        e(mb_substr((string)$title,0,30))
                                                         .'</td>
                                                         <td>
-                                                        '.substr($docname,0,20).'
+                                                        '.e(mb_substr((string)$docname,0,20)).'
                                                         </td>
                                                         <td style="text-align:center;">
-                                                            '.substr($scheduledate,0,10).' '.substr($scheduletime,0,5).'
+                                                            '.e(mb_substr((string)$scheduledate,0,10)).' '.e(mb_substr((string)$scheduletime,0,5)).'
                                                         </td>
 
                 

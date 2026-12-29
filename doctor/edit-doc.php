@@ -1,75 +1,30 @@
+<?php
 
-    <?php
-    
-    
+session_start();
+include("../connection.php");
+$useremail = require_user('d');
 
-    //import database
-    include("../connection.php");
-
-
-
-    if($_POST){
-        //print_r($_POST);
-        $result= $database->query("select * from webuser");
-        $name=$_POST['name'];
-        $oldemail=$_POST["oldemail"];
-        $nic=$_POST['nic'];
-        $spec=$_POST['spec'];
-        $email=$_POST['email'];
-        $tele=$_POST['Tele'];
-        $password=$_POST['password'];
-        $cpassword=$_POST['cpassword'];
-        $id=$_POST['id00'];
-        
-        if ($password==$cpassword){
-            $error='3';
-            $result= $database->query("select doctor.docid from doctor inner join webuser on doctor.docemail=webuser.email where webuser.email='$email';");
-            //$resultqq= $database->query("select * from doctor where docid='$id';");
-            if($result->num_rows==1){
-                $id2=$result->fetch_assoc()["docid"];
-            }else{
-                $id2=$id;
-            }
-            
-            echo $id2."jdfjdfdh";
-            if($id2!=$id){
-                $error='1';
-                //$resultqq1= $database->query("select * from doctor where docemail='$email';");
-                //$did= $resultqq1->fetch_assoc()["docid"];
-                //if($resultqq1->num_rows==1){
-                    
-            }else{
-
-                //$sql1="insert into doctor(docemail,docname,docpassword,docnic,doctel,specialties) values('$email','$name','$password','$nic','$tele',$spec);";
-                $sql1="update doctor set docemail='$email',docname='$name',docpassword='$password',docnic='$nic',doctel='$tele',specialties=$spec where docid=$id ;";
-                $database->query($sql1);
-
-                $sql1="update webuser set email='$email' where email='$oldemail' ;";
-                $database->query($sql1);
-
-                echo $sql1;
-                //echo $sql2;
-                $error= '4';
-                
-            }
-            
-        }else{
-            $error='2';
-        }
-    
-    
-        
-        
-    }else{
-        //header('location: signup.php');
-        $error='3';
+$error = '3';
+// Doctors can only edit their own record, whatever id was posted.
+$doctor = $database->execute_query("select docid, docemail from doctor where docemail=?", [$useremail])->fetch_assoc();
+$id = $doctor["docid"] ?? 0;
+if ($_POST && $doctor) {
+    $email = $_POST['email'];
+    $taken = $email !== $doctor['docemail']
+        && $database->execute_query("select 1 from webuser where email=?", [$email])->num_rows > 0;
+    if ($_POST['password'] !== $_POST['cpassword']) {
+        $error = '2';
+    } elseif ($taken) {
+        $error = '1';
+    } else {
+        $database->execute_query(
+            "update doctor set docemail=?,docname=?,docpassword=?,docnic=?,doctel=?,specialties=? where docid=?",
+            [$email, $_POST['name'], password_hash($_POST['password'], PASSWORD_DEFAULT), $_POST['nic'], $_POST['Tele'], $_POST['spec'], $id]
+        );
+        $database->execute_query("update webuser set email=? where email=?", [$email, $doctor['docemail']]);
+        $_SESSION['user'] = $email;
+        $error = '4';
     }
-    
+}
 
-    header("location: settings.php?action=edit&error=".$error."&id=".$id);
-    ?>
-    
-   
-
-</body>
-</html>
+header("location: settings.php?action=edit&error=".$error."&id=".$id);
