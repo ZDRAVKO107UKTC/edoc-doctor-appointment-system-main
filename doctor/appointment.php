@@ -28,23 +28,24 @@
     if(isset($_SESSION["user"])){
         if(($_SESSION["user"])=="" or $_SESSION['usertype']!='d'){
             header("location: ../login.php");
+            exit;
         }else{
             $useremail=$_SESSION["user"];
         }
 
     }else{
         header("location: ../login.php");
+        exit;
     }
     
     
 
        //import database
        include("../connection.php");
-       $userrow = $database->query("select * from doctor where docemail='$useremail'");
+       $userrow = $database->execute_query("select * from doctor where docemail=?", [$useremail]);
        $userfetch=$userrow->fetch_assoc();
        $userid= $userfetch["docid"];
        $username=$userfetch["docname"];
-    //echo $userid;
     ?>
     <div class="container">
         <div class="menu">
@@ -57,8 +58,8 @@
                                     <img src="../img/user.png" alt="" width="100%" style="border-radius:50%">
                                 </td>
                                 <td style="padding:0px;margin:0px;">
-                                    <p class="profile-title"><?php echo substr($username,0,13)  ?>..</p>
-                                    <p class="profile-subtitle"><?php echo substr($useremail,0,22)  ?></p>
+                                    <p class="profile-title"><?php echo e(mb_substr((string)$username,0,13))  ?>..</p>
+                                    <p class="profile-subtitle"><?php echo e(mb_substr((string)$useremail,0,22))  ?></p>
                                 </td>
                             </tr>
                             <tr>
@@ -120,7 +121,7 @@
                         $today = date('Y-m-d');
                         echo $today;
 
-                        $list110 = $database->query("select * from schedule inner join appointment on schedule.scheduleid=appointment.scheduleid inner join patient on patient.pid=appointment.pid inner join doctor on schedule.docid=doctor.docid  where  doctor.docid=$userid ");
+                        $list110 = $database->execute_query("select * from schedule inner join appointment on schedule.scheduleid=appointment.scheduleid inner join patient on patient.pid=appointment.pid inner join doctor on schedule.docid=doctor.docid  where  doctor.docid=? ", [$userid]);
 
                         ?>
                         </p>
@@ -160,7 +161,7 @@
                         Дата:
                         </td>
                         <td width="30%">
-                        <form action="" method="post">
+                        <form action="" method="post"><?php echo csrf_field(); ?>
                             
                             <input type="date" name="sheduledate" id="date" class="input-text filter-container-items" style="margin: 0;width: 95%;">
 
@@ -182,22 +183,22 @@
                 <?php
 
 
-                    $sqlmain= "select appointment.appoid,schedule.scheduleid,schedule.title,doctor.docname,patient.pname,schedule.scheduledate,schedule.scheduletime,appointment.apponum,appointment.appodate from schedule inner join appointment on schedule.scheduleid=appointment.scheduleid inner join patient on patient.pid=appointment.pid inner join doctor on schedule.docid=doctor.docid  where  doctor.docid=$userid ";
+                    $sqlmain= "select appointment.appoid,schedule.scheduleid,schedule.title,doctor.docname,patient.pname,schedule.scheduledate,schedule.scheduletime,appointment.apponum,appointment.appodate from schedule inner join appointment on schedule.scheduleid=appointment.scheduleid inner join patient on patient.pid=appointment.pid inner join doctor on schedule.docid=doctor.docid  where  doctor.docid=? ";
+                    $sqlmain_params=[$userid];
 
                     if($_POST){
-                        //print_r($_POST);
                         
 
 
                         
                         if(!empty($_POST["sheduledate"])){
                             $sheduledate=$_POST["sheduledate"];
-                            $sqlmain.=" and schedule.scheduledate='$sheduledate' ";
+                            $sqlmain.=" and schedule.scheduledate=? ";
+                            $sqlmain_params[]=$sheduledate;
                         };
 
                         
 
-                        //echo $sqlmain;
 
                     }
 
@@ -250,7 +251,7 @@
                             <?php
 
                                 
-                                $result= $database->query($sqlmain);
+                                $result= $database->execute_query($sqlmain, $sqlmain_params);
 
                                 if($result->num_rows==0){
                                     echo '<tr>
@@ -284,29 +285,29 @@
                                     echo '<tr >
                                         <td style="font-weight:600;"> &nbsp;'.
                                         
-                                        substr($pname,0,25)
+                                        e(mb_substr((string)$pname,0,25))
                                         .'</td >
                                         <td style="text-align:center;font-size:23px;font-weight:500; color: var(--btnnicetext);">
-                                        '.$apponum.'
+                                        '.e($apponum).'
                                         
                                         </td>
                                         <td>
-                                        '.substr($title,0,15).'
+                                        '.e(mb_substr((string)$title,0,15)).'
                                         </td>
                                         <td style="text-align:center;;">
-                                            '.substr($scheduledate,0,10).' @'.substr($scheduletime,0,5).'
+                                            '.e(mb_substr((string)$scheduledate,0,10)).' @'.e(mb_substr((string)$scheduletime,0,5)).'
                                         </td>
                                         
                                         <td style="text-align:center;">
-                                            '.$appodate.'
+                                            '.e($appodate).'
                                         </td>
 
                                         <td>
                                         <div style="display:flex;justify-content: center;">
                                         
-                                        <!--<a href="?action=view&id='.$appoid.'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-view"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Преглед</font></button></a>
+                                        <!--<a href="?action=view&id='.rawurlencode((string)$appoid).'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-view"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Преглед</font></button></a>
                                        &nbsp;&nbsp;&nbsp;-->
-                                       <a href="?action=drop&id='.$appoid.'&name='.$pname.'&session='.$title.'&apponum='.$apponum.'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-delete"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Отказ</font></button></a>
+                                       <a href="?action=drop&id='.rawurlencode((string)$appoid).'&name='.rawurlencode((string)$pname).'&session='.rawurlencode((string)$title).'&apponum='.rawurlencode((string)$apponum).'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-delete"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Отказ</font></button></a>
                                        &nbsp;&nbsp;&nbsp;</div>
                                         </td>
                                     </tr>';
@@ -332,8 +333,8 @@
     <?php
     
     if($_GET){
-        $id=$_GET["id"];
-        $action=$_GET["action"];
+        $id=$_GET["id"] ?? '';
+        $action=$_GET["action"] ?? '';
         if($action=='add-session'){
 
             echo '
@@ -360,7 +361,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                <form action="add-session.php" method="POST" class="add-new-form">
+                                <form action="add-session.php" method="POST" class="add-new-form">'.csrf_field().'
                                     <label for="title" class="form-label">Заглавие на сесия : </label>
                                 </td>
                             </tr>
@@ -387,7 +388,7 @@
                                             $row00=$list11->fetch_assoc();
                                             $sn=$row00["docname"];
                                             $id00=$row00["docid"];
-                                            echo "<option value=".$id00.">$sn</option><br/>";
+                                            echo '<option value="'.(int)$id00.'">'.e($sn).'</option><br/>';
                                         };
         
         
@@ -447,7 +448,7 @@
             </div>
             ';
         }elseif($action=='session-added'){
-            $titleget=$_GET["title"];
+            $titleget=$_GET["title"] ?? '';
             echo '
             <div id="popup1" class="overlay">
                     <div class="popup">
@@ -456,7 +457,7 @@
                         <h2>Сесията е запазена.</h2>
                         <a class="close" href="schedule.php">&times;</a>
                         <div class="content">
-                        '.substr($titleget,0,40).' was scheduled.<br><br>
+                        '.e(mb_substr((string)$titleget,0,40)).' was scheduled.<br><br>
                             
                         </div>
                         <div style="display: flex;justify-content: center;">
@@ -469,9 +470,9 @@
             </div>
             ';
         }elseif($action=='drop'){
-            $nameget=$_GET["name"];
-            $session=$_GET["session"];
-            $apponum=$_GET["apponum"];
+            $nameget=$_GET["name"] ?? '';
+            $session=$_GET["session"] ?? '';
+            $apponum=$_GET["apponum"] ?? '';
             echo '
             <div id="popup1" class="overlay">
                     <div class="popup">
@@ -480,12 +481,12 @@
                         <a class="close" href="appointment.php">&times;</a>
                         <div class="content">
                             You want to delete this record<br><br>
-                            Пациент Име: &nbsp;<b>'.substr($nameget,0,40).'</b><br>
-                            Преглед number &nbsp; : <b>'.substr($apponum,0,40).'</b><br><br>
+                            Пациент Име: &nbsp;<b>'.e(mb_substr((string)$nameget,0,40)).'</b><br>
+                            Преглед number &nbsp; : <b>'.e(mb_substr((string)$apponum,0,40)).'</b><br><br>
                             
                         </div>
                         <div style="display: flex;justify-content: center;">
-                        <a href="delete-appointment.php?id='.$id.'" class="non-style-link"><button  class="btn-primary btn"  style="display: flex;justify-content: center;align-items: center;margin:10px;padding:10px;"<font class="tn-in-text">&nbsp;Да&nbsp;</font></button></a>&nbsp;&nbsp;&nbsp;
+                        <form action="delete-appointment.php" method="POST" style="display:inline">'.csrf_field().'<input type="hidden" name="id" value="'.e($id).'"><button  class="btn-primary btn"  style="display: flex;justify-content: center;align-items: center;margin:10px;padding:10px;"><font class="tn-in-text">&nbsp;Да&nbsp;</font></button></form>&nbsp;&nbsp;&nbsp;
                         <a href="appointment.php" class="non-style-link"><button  class="btn-primary btn"  style="display: flex;justify-content: center;align-items: center;margin:10px;padding:10px;"><font class="tn-in-text">&nbsp;&nbsp;Не&nbsp;&nbsp;</font></button></a>
 
                         </div>
@@ -494,14 +495,15 @@
             </div>
             '; 
         }elseif($action=='view'){
-            $sqlmain= "select * from doctor where docid='$id'";
-            $result= $database->query($sqlmain);
+            $sqlmain= "select * from doctor where docid=?";
+            $sqlmain_params=[$id];
+            $result= $database->execute_query($sqlmain, $sqlmain_params);
             $row=$result->fetch_assoc();
             $name=$row["docname"];
             $email=$row["docemail"];
             $spe=$row["specialties"];
             
-            $spcil_res= $database->query("select sname from specialties where id='$spe'");
+            $spcil_res= $database->execute_query("select sname from specialties where id=?", [$spe]);
             $spcil_array= $spcil_res->fetch_assoc();
             $spcil_name=$spcil_array["sname"];
             $nic=$row['docnic'];
@@ -533,7 +535,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                    '.$name.'<br><br>
+                                    '.e($name).'<br><br>
                                 </td>
                                 
                             </tr>
@@ -544,7 +546,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                '.$email.'<br><br>
+                                '.e($email).'<br><br>
                                 </td>
                             </tr>
                             <tr>
@@ -554,7 +556,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                '.$nic.'<br><br>
+                                '.e($nic).'<br><br>
                                 </td>
                             </tr>
                             <tr>
@@ -564,7 +566,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                '.$tele.'<br><br>
+                                '.e($tele).'<br><br>
                                 </td>
                             </tr>
                             <tr>
@@ -575,7 +577,7 @@
                             </tr>
                             <tr>
                             <td class="label-td" colspan="2">
-                            '.$spcil_name.'<br><br>
+                            '.e($spcil_name).'<br><br>
                             </td>
                             </tr>
                             <tr>

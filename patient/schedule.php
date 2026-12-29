@@ -28,18 +28,21 @@
     if(isset($_SESSION["user"])){
         if(($_SESSION["user"])=="" or $_SESSION['usertype']!='p'){
             header("location: ../login.php");
+            exit;
         }else{
             $useremail=$_SESSION["user"];
         }
 
     }else{
         header("location: ../login.php");
+        exit;
     }
     
 
     //import database
     include("../connection.php");
     $sqlmain= "select * from patient where pemail=?";
+    $sqlmain_params=[];
     $stmt = $database->prepare($sqlmain);
     $stmt->bind_param("s",$useremail);
     $stmt->execute();
@@ -49,15 +52,12 @@
     $username=$userfetch["pname"];
 
 
-    //echo $userid;
-    //echo $username;
     
     date_default_timezone_set('Asia/Kolkata');
 
     $today = date('Y-m-d');
 
 
- //echo $userid;
  ?>
  <div class="container">
      <div class="menu">
@@ -70,8 +70,8 @@
                                  <img src="../img/user.png" alt="" width="100%" style="border-radius:50%">
                              </td>
                              <td style="padding:0px;margin:0px;">
-                                 <p class="profile-title"><?php echo substr($username,0,13)  ?>..</p>
-                                 <p class="profile-subtitle"><?php echo substr($useremail,0,22)  ?></p>
+                                 <p class="profile-title"><?php echo e(mb_substr((string)$username,0,13))  ?>..</p>
+                                 <p class="profile-subtitle"><?php echo e(mb_substr((string)$useremail,0,22))  ?></p>
                              </td>
                          </tr>
                          <tr>
@@ -113,19 +113,19 @@
         </div>
         <?php
 
-                $sqlmain= "select * from schedule inner join doctor on schedule.docid=doctor.docid where schedule.scheduledate>='$today'  order by schedule.scheduledate asc";
+                $sqlmain= "select * from schedule inner join doctor on schedule.docid=doctor.docid where schedule.scheduledate>=?  order by schedule.scheduledate asc";
+                $sqlmain_params=[$today];
                 $sqlpt1="";
                 $insertkey="";
                 $q='';
                 $searchtype="All";
                         if($_POST){
-                        //print_r($_POST);
                         
                         if(!empty($_POST["search"])){
                             /*TODO: make and understand */
                             $keyword=$_POST["search"];
-                            $sqlmain= "select * from schedule inner join doctor on schedule.docid=doctor.docid where schedule.scheduledate>='$today' and (doctor.docname='$keyword' or doctor.docname like '$keyword%' or doctor.docname like '%$keyword' or doctor.docname like '%$keyword%' or schedule.title='$keyword' or schedule.title like '$keyword%' or schedule.title like '%$keyword' or schedule.title like '%$keyword%' or schedule.scheduledate like '$keyword%' or schedule.scheduledate like '%$keyword' or schedule.scheduledate like '%$keyword%' or schedule.scheduledate='$keyword' )  order by schedule.scheduledate asc";
-                            //echo $sqlmain;
+                            $sqlmain= "select * from schedule inner join doctor on schedule.docid=doctor.docid where schedule.scheduledate>=? and (doctor.docname=? or doctor.docname like ? or doctor.docname like ? or doctor.docname like ? or schedule.title=? or schedule.title like ? or schedule.title like ? or schedule.title like ? or schedule.scheduledate like ? or schedule.scheduledate like ? or schedule.scheduledate like ? or schedule.scheduledate=? )  order by schedule.scheduledate asc";
+                            $sqlmain_params=[$today, $keyword, "$keyword%", "%$keyword", "%$keyword%", $keyword, "$keyword%", "%$keyword", "%$keyword%", "$keyword%", "%$keyword", "%$keyword%", $keyword];
                             $insertkey=$keyword;
                             $searchtype="Търсене Result : ";
                             $q='"';
@@ -134,7 +134,7 @@
                     }
 
 
-                $result= $database->query($sqlmain)
+                $result= $database->execute_query($sqlmain, $sqlmain_params)
 
 
                 ?>
@@ -146,7 +146,7 @@
                     <a href="schedule.php" ><button  class="login-btn btn-primary-soft btn btn-icon-back"  style="padding-top:11px;padding-bottom:11px;margin-left:20px;width:125px"><font class="tn-in-text">Назад</font></button></a>
                     </td>
                     <td >
-                            <form action="" method="post" class="header-search">
+                            <form action="" method="post" class="header-search"><?php echo csrf_field(); ?>
 
                                         <input type="search" name="search" class="input-text header-searchbar" placeholder="Търсене по лекар, имейл или дата (ГГГГ-ММ-ДД)" list="doctors" value="<?php  echo $insertkey ?>">&nbsp;&nbsp;
                                         
@@ -163,7 +163,7 @@
                                                 $row00=$list11->fetch_assoc();
                                                 $d=$row00["docname"];
                                                
-                                                echo "<option value='$d'><br/>";
+                                                echo '<option value="'.e($d).'"><br/>';
                                                
                                             };
 
@@ -172,7 +172,7 @@
                                                 $row00=$list12->fetch_assoc();
                                                 $d=$row00["title"];
                                                
-                                                echo "<option value='$d'><br/>";
+                                                echo '<option value="'.e($d).'"><br/>';
                                                                                          };
 
                                         echo ' </datalist>';
@@ -208,7 +208,7 @@
                 <tr>
                     <td colspan="4" style="padding-top:10px;width: 100%;" >
                         <p class="heading-main12" style="margin-left: 45px;font-size:18px;color:rgb(49, 49, 49)"><?php echo $searchtype." сесии"."(".$result->num_rows.")"; ?> </p>
-                        <p class="heading-main12" style="margin-left: 45px;font-size:22px;color:rgb(49, 49, 49)"><?php echo $q.$insertkey.$q ; ?> </p>
+                        <p class="heading-main12" style="margin-left: 45px;font-size:22px;color:rgb(49, 49, 49)"><?php echo $q.e($insertkey).$q ; ?> </p>
                     </td>
                     
                 </tr>
@@ -246,7 +246,6 @@
                                     
                                 }
                                 else{
-                                    //echo $result->num_rows;
                                 for ( $x=0; $x<($result->num_rows);$x++){
                                     echo "<tr>";
                                     for($q=0;$q<3;$q++){
@@ -270,16 +269,16 @@
                                                 
                                                     <div style="width:100%">
                                                             <div class="h1-search">
-                                                                '.substr($title,0,21).'
+                                                                '.e(mb_substr((string)$title,0,21)).'
                                                             </div><br>
                                                             <div class="h3-search">
-                                                                '.substr($docname,0,30).'
+                                                                '.e(mb_substr((string)$docname,0,30)).'
                                                             </div>
                                                             <div class="h4-search">
-                                                                '.$scheduledate.'<br>Начало: <b>@'.substr($scheduletime,0,5).'</b> (24ч)
+                                                                '.e($scheduledate).'<br>Начало: <b>@'.e(mb_substr((string)$scheduletime,0,5)).'</b> (24ч)
                                                             </div>
                                                             <br>
-                                                            <a href="booking.php?id='.$scheduleid.'" ><button  class="login-btn btn-primary-soft btn "  style="padding-top:11px;padding-bottom:11px;width:100%"><font class="tn-in-text">Запази час</font></button></a>
+                                                            <a href="booking.php?id='.rawurlencode((string)$scheduleid).'" ><button  class="login-btn btn-primary-soft btn "  style="padding-top:11px;padding-bottom:11px;width:100%"><font class="tn-in-text">Запази час</font></button></a>
                                                     </div>
                                                             
                                                 </div>
@@ -289,24 +288,23 @@
                                     echo "</tr>";
                                     
                                     
-                                    // echo '<tr>
                                     //     <td> &nbsp;'.
-                                    //     substr($title,0,30)
+                                    //     e(mb_substr((string)$title,0,30))
                                     //     .'</td>
                                         
                                     //     <td style="text-align:center;">
-                                    //         '.substr($scheduledate,0,10).' '.substr($scheduletime,0,5).'
+                                    //         '.e(mb_substr((string)$scheduledate,0,10)).' '.e(mb_substr((string)$scheduletime,0,5)).'
                                     //     </td>
                                     //     <td style="text-align:center;">
-                                    //         '.$nop.'
+                                    //         '.e($nop).'
                                     //     </td>
 
                                     //     <td>
                                     //     <div style="display:flex;justify-content: center;">
                                         
-                                    //     <a href="?action=view&id='.$scheduleid.'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-view"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Преглед</font></button></a>
+                                    //     <a href="?action=view&id='.rawurlencode((string)$scheduleid).'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-view"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Преглед</font></button></a>
                                     //    &nbsp;&nbsp;&nbsp;
-                                    //    <a href="?action=drop&id='.$scheduleid.'&name='.$title.'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-delete"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Отмени сесия</font></button></a>
+                                    //    <a href="?action=drop&id='.rawurlencode((string)$scheduleid).'&name='.rawurlencode((string)$title).'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-delete"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Отмени сесия</font></button></a>
                                     //     </div>
                                     //     </td>
                                     // </tr>';

@@ -28,18 +28,21 @@
     if(isset($_SESSION["user"])){
         if(($_SESSION["user"])=="" or $_SESSION['usertype']!='p'){
             header("location: ../login.php");
+            exit;
         }else{
             $useremail=$_SESSION["user"];
         }
 
     }else{
         header("location: ../login.php");
+        exit;
     }
     
 
     //import database
     include("../connection.php");
     $sqlmain= "select * from patient where pemail=?";
+    $sqlmain_params=[];
     $stmt = $database->prepare($sqlmain);
     $stmt->bind_param("s",$useremail);
     $stmt->execute();
@@ -49,32 +52,30 @@
     $username=$userfetch["pname"];
 
 
-    //echo $userid;
-    //echo $username;
 
 
     //TODO
-    $sqlmain= "select appointment.appoid,schedule.scheduleid,schedule.title,doctor.docname,patient.pname,schedule.scheduledate,schedule.scheduletime,appointment.apponum,appointment.appodate from schedule inner join appointment on schedule.scheduleid=appointment.scheduleid inner join patient on patient.pid=appointment.pid inner join doctor on schedule.docid=doctor.docid  where  patient.pid=$userid ";
+    $sqlmain= "select appointment.appoid,schedule.scheduleid,schedule.title,doctor.docname,patient.pname,schedule.scheduledate,schedule.scheduletime,appointment.apponum,appointment.appodate from schedule inner join appointment on schedule.scheduleid=appointment.scheduleid inner join patient on patient.pid=appointment.pid inner join doctor on schedule.docid=doctor.docid  where  patient.pid=? ";
+    $sqlmain_params=[$userid];
 
     if($_POST){
-        //print_r($_POST);
         
 
 
         
         if(!empty($_POST["sheduledate"])){
             $sheduledate=$_POST["sheduledate"];
-            $sqlmain.=" and schedule.scheduledate='$sheduledate' ";
+            $sqlmain.=" and schedule.scheduledate=? ";
+            $sqlmain_params[]=$sheduledate;
         };
 
     
 
-        //echo $sqlmain;
 
     }
 
     $sqlmain.="order by appointment.appodate  asc";
-    $result= $database->query($sqlmain);
+    $result= $database->execute_query($sqlmain, $sqlmain_params);
     ?>
     <div class="container">
         <div class="menu">
@@ -87,8 +88,8 @@
                                     <img src="../img/user.png" alt="" width="100%" style="border-radius:50%">
                                 </td>
                                 <td style="padding:0px;margin:0px;">
-                                    <p class="profile-title"><?php echo substr($username,0,13)  ?>..</p>
-                                    <p class="profile-subtitle"><?php echo substr($useremail,0,22)  ?></p>
+                                    <p class="profile-title"><?php echo e(mb_substr((string)$username,0,13))  ?>..</p>
+                                    <p class="profile-subtitle"><?php echo e(mb_substr((string)$useremail,0,22))  ?></p>
                                 </td>
                             </tr>
                             <tr>
@@ -189,7 +190,7 @@
                         Дата:
                         </td>
                         <td width="30%">
-                        <form action="" method="post">
+                        <form action="" method="post"><?php echo csrf_field(); ?>
                             
                             <input type="date" name="sheduledate" id="date" class="input-text filter-container-items" style="margin: 0;width: 95%;">
 
@@ -268,25 +269,25 @@
                                                     
                                                         <div style="width:100%;">
                                                         <div class="h3-search">
-                                                                    Дата на записване: '.substr($appodate,0,30).'<br>
-                                                                    Reference Number: OC-000-'.$appoid.'
+                                                                    Дата на записване: '.e(mb_substr((string)$appodate,0,30)).'<br>
+                                                                    Reference Number: OC-000-'.e($appoid).'
                                                                 </div>
                                                                 <div class="h1-search">
-                                                                    '.substr($title,0,21).'<br>
+                                                                    '.e(mb_substr((string)$title,0,21)).'<br>
                                                                 </div>
                                                                 <div class="h3-search">
-                                                                    Номер на преглед:<div class="h1-search">0'.$apponum.'</div>
+                                                                    Номер на преглед:<div class="h1-search">0'.e($apponum).'</div>
                                                                 </div>
                                                                 <div class="h3-search">
-                                                                    '.substr($docname,0,30).'
+                                                                    '.e(mb_substr((string)$docname,0,30)).'
                                                                 </div>
                                                                 
                                                                 
                                                                 <div class="h4-search">
-                                                                    Насрочена дата: '.$scheduledate.'<br>Начало: <b>@'.substr($scheduletime,0,5).'</b> (24ч)
+                                                                    Насрочена дата: '.e($scheduledate).'<br>Начало: <b>@'.e(mb_substr((string)$scheduletime,0,5)).'</b> (24ч)
                                                                 </div>
                                                                 <br>
-                                                                <a href="?action=drop&id='.$appoid.'&title='.$title.'&doc='.$docname.'" ><button  class="login-btn btn-primary-soft btn "  style="padding-top:11px;padding-bottom:11px;width:100%"><font class="tn-in-text">Откажи записването</font></button></a>
+                                                                <a href="?action=drop&id='.rawurlencode((string)$appoid).'&title='.rawurlencode((string)$title).'&doc='.rawurlencode((string)$docname).'" ><button  class="login-btn btn-primary-soft btn "  style="padding-top:11px;padding-bottom:11px;width:100%"><font class="tn-in-text">Откажи записването</font></button></a>
                                                         </div>
                                                                 
                                                     </div>
@@ -296,7 +297,6 @@
                                         echo "</tr>";
                            
                                 // for ( $x=0; $x<$result->num_rows;$x++){
-                                //     $row=$result->fetch_assoc();
                                 //     $appoid=$row["appoid"];
                                 //     $scheduleid=$row["scheduleid"];
                                 //     $title=$row["title"];
@@ -306,32 +306,31 @@
                                 //     $pname=$row["pname"];
                                 //     
                                 //     
-                                //     echo '<tr >
                                 //         <td style="font-weight:600;"> &nbsp;'.
                                         
-                                //         substr($pname,0,25)
+                                //         e(mb_substr((string)$pname,0,25))
                                 //         .'</td >
                                 //         <td style="text-align:center;font-size:23px;font-weight:500; color: var(--btnnicetext);">
-                                //         '.$apponum.'
+                                //         '.e($apponum).'
                                         
                                 //         </td>
                                 //         <td>
-                                //         '.substr($title,0,15).'
+                                //         '.e(mb_substr((string)$title,0,15)).'
                                 //         </td>
                                 //         <td style="text-align:center;;">
-                                //             '.substr($scheduledate,0,10).' @'.substr($scheduletime,0,5).'
+                                //             '.e(mb_substr((string)$scheduledate,0,10)).' @'.e(mb_substr((string)$scheduletime,0,5)).'
                                 //         </td>
                                         
                                 //         <td style="text-align:center;">
-                                //             '.$appodate.'
+                                //             '.e($appodate).'
                                 //         </td>
 
                                 //         <td>
                                 //         <div style="display:flex;justify-content: center;">
                                         
-                                //         <!--<a href="?action=view&id='.$appoid.'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-view"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Преглед</font></button></a>
+                                //         <!--<a href="?action=view&id='.rawurlencode((string)$appoid).'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-view"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Преглед</font></button></a>
                                 //        &nbsp;&nbsp;&nbsp;-->
-                                //        <a href="?action=drop&id='.$appoid.'&name='.$pname.'&session='.$title.'&apponum='.$apponum.'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-delete"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Отказ</font></button></a>
+                                //        <a href="?action=drop&id='.rawurlencode((string)$appoid).'&name='.rawurlencode((string)$pname).'&session='.rawurlencode((string)$title).'&apponum='.rawurlencode((string)$apponum).'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-delete"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Отказ</font></button></a>
                                 //        &nbsp;&nbsp;&nbsp;</div>
                                 //         </td>
                                 //     </tr>';
@@ -357,8 +356,8 @@
     <?php
     
     if($_GET){
-        $id=$_GET["id"];
-        $action=$_GET["action"];
+        $id=$_GET["id"] ?? '';
+        $action=$_GET["action"] ?? '';
         if($action=='booking-added'){
             
             echo '
@@ -369,7 +368,7 @@
                         <h2>Записването е успешно.</h2>
                         <a class="close" href="appointment.php">&times;</a>
                         <div class="content">
-                        Your Преглед number is '.$id.'.<br><br>
+                        Your Преглед number is '.e($id).'.<br><br>
                             
                         </div>
                         <div style="display: flex;justify-content: center;">
@@ -382,8 +381,8 @@
             </div>
             ';
         }elseif($action=='drop'){
-            $title=$_GET["title"];
-            $docname=$_GET["doc"];
+            $title=$_GET["title"] ?? '';
+            $docname=$_GET["doc"] ?? '';
             
             echo '
             <div id="popup1" class="overlay">
@@ -393,12 +392,12 @@
                         <a class="close" href="appointment.php">&times;</a>
                         <div class="content">
                             Искате да отмените този преглед?<br><br>
-                            Име на сесия: &nbsp;<b>'.substr($title,0,40).'</b><br>
-                            Име на лекар&nbsp; : <b>'.substr($docname,0,40).'</b><br><br>
+                            Име на сесия: &nbsp;<b>'.e(mb_substr((string)$title,0,40)).'</b><br>
+                            Име на лекар&nbsp; : <b>'.e(mb_substr((string)$docname,0,40)).'</b><br><br>
                             
                         </div>
                         <div style="display: flex;justify-content: center;">
-                        <a href="delete-appointment.php?id='.$id.'" class="non-style-link"><button  class="btn-primary btn"  style="display: flex;justify-content: center;align-items: center;margin:10px;padding:10px;"<font class="tn-in-text">&nbsp;Да&nbsp;</font></button></a>&nbsp;&nbsp;&nbsp;
+                        <form action="delete-appointment.php" method="POST" style="display:inline">'.csrf_field().'<input type="hidden" name="id" value="'.e($id).'"><button  class="btn-primary btn"  style="display: flex;justify-content: center;align-items: center;margin:10px;padding:10px;"><font class="tn-in-text">&nbsp;Да&nbsp;</font></button></form>&nbsp;&nbsp;&nbsp;
                         <a href="appointment.php" class="non-style-link"><button  class="btn-primary btn"  style="display: flex;justify-content: center;align-items: center;margin:10px;padding:10px;"><font class="tn-in-text">&nbsp;&nbsp;Не&nbsp;&nbsp;</font></button></a>
 
                         </div>
@@ -408,6 +407,7 @@
             '; 
         }elseif($action=='view'){
             $sqlmain= "select * from doctor where docid=?";
+            $sqlmain_params=[];
             $stmt = $database->prepare($sqlmain);
             $stmt->bind_param("i",$id);
             $stmt->execute();
@@ -418,6 +418,7 @@
             $spe=$row["specialties"];
             
             $sqlmain= "select sname from specialties where id=?";
+            $sqlmain_params=[];
             $stmt = $database->prepare($sqlmain);
             $stmt->bind_param("s",$spe);
             $stmt->execute();
@@ -453,7 +454,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                    '.$name.'<br><br>
+                                    '.e($name).'<br><br>
                                 </td>
                                 
                             </tr>
@@ -464,7 +465,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                '.$email.'<br><br>
+                                '.e($email).'<br><br>
                                 </td>
                             </tr>
                             <tr>
@@ -474,7 +475,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                '.$nic.'<br><br>
+                                '.e($nic).'<br><br>
                                 </td>
                             </tr>
                             <tr>
@@ -484,7 +485,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                '.$tele.'<br><br>
+                                '.e($tele).'<br><br>
                                 </td>
                             </tr>
                             <tr>
@@ -495,7 +496,7 @@
                             </tr>
                             <tr>
                             <td class="label-td" colspan="2">
-                            '.$spcil_name.'<br><br>
+                            '.e($spcil_name).'<br><br>
                             </td>
                             </tr>
                             <tr>

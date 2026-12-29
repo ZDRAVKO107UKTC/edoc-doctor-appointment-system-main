@@ -33,12 +33,14 @@
     if(isset($_SESSION["user"])){
         if(($_SESSION["user"])=="" or $_SESSION['usertype']!='p'){
             header("location: ../login.php");
+            exit;
         }else{
             $useremail=$_SESSION["user"];
         }
 
     }else{
         header("location: ../login.php");
+        exit;
     }
     
 
@@ -46,6 +48,7 @@
     include("../connection.php");
 
     $sqlmain= "select * from patient where pemail=?";
+    $sqlmain_params=[];
     $stmt = $database->prepare($sqlmain);
     $stmt->bind_param("s",$useremail);
     $stmt->execute();
@@ -56,8 +59,6 @@
     $username=$userfetch["pname"];
 
 
-    //echo $userid;
-    //echo $username;
     
     ?>
     <div class="container">
@@ -71,8 +72,8 @@
                                     <img src="../img/user.png" alt="" width="100%" style="border-radius:50%">
                                 </td>
                                 <td style="padding:0px;margin:0px;">
-                                    <p class="profile-title"><?php echo substr($username,0,13)  ?>..</p>
-                                    <p class="profile-subtitle"><?php echo substr($useremail,0,22)  ?></p>
+                                    <p class="profile-title"><?php echo e(mb_substr((string)$username,0,13))  ?>..</p>
+                                    <p class="profile-subtitle"><?php echo e(mb_substr((string)$useremail,0,22))  ?></p>
                                 </td>
                             </tr>
                             <tr>
@@ -138,8 +139,8 @@
 
                                 $patientrow = $database->query("select  * from  patient;");
                                 $doctorrow = $database->query("select  * from  doctor;");
-                                $appointmentrow = $database->query("select  * from  appointment where appodate>='$today';");
-                                $schedulerow = $database->query("select  * from  schedule where scheduledate='$today';");
+                                $appointmentrow = $database->execute_query("select  * from  appointment where appodate>=?;", [$today]);
+                                $schedulerow = $database->execute_query("select  * from  schedule where scheduledate=?;", [$today]);
 
 
                                 ?>
@@ -159,7 +160,7 @@
                     <tr>
                         <td >
                             <h3>Добре дошли!</h3>
-                            <h1><?php echo $username  ?>.</h1>
+                            <h1><?php echo e($username) ?>.</h1>
                             <p>Нямате идея към кой лекар да се обърнете? Няма проблем, отидете в 
                                 <a href="doctors.php" class="non-style-link"><b>"Всички лекари"</b></a>  секция или 
                                 <a href="schedule.php" class="non-style-link"><b>"Сесии"</b> </a><br>
@@ -167,7 +168,7 @@
                             </p>
                             
                             <h3>Запишете лекар тук</h3>
-                            <form action="schedule.php" method="post" style="display: flex">
+                            <form action="schedule.php" method="post" style="display: flex"><?php echo csrf_field(); ?>
 
                                 <input type="search" name="search" class="input-text " placeholder="Търсене на лекар и намиране на налична сесия" list="doctors" style="width:45%;">&nbsp;&nbsp;
                                 
@@ -179,7 +180,7 @@
                                         $row00=$list11->fetch_assoc();
                                         $d=$row00["docname"];
                                         
-                                        echo "<option value='$d'><br/>";
+                                        echo '<option value="'.e($d).'"><br/>';
                                         
                                     };
     
@@ -326,9 +327,9 @@
                                         
                                             <?php
                                             $nextweek=date("Y-m-d",strtotime("+1 week"));
-                                                $sqlmain= "select * from schedule inner join appointment on schedule.scheduleid=appointment.scheduleid inner join patient on patient.pid=appointment.pid inner join doctor on schedule.docid=doctor.docid  where  patient.pid=$userid  and schedule.scheduledate>='$today' order by schedule.scheduledate asc";
-                                                //echo $sqlmain;
-                                                $result= $database->query($sqlmain);
+                                                $sqlmain= "select * from schedule inner join appointment on schedule.scheduleid=appointment.scheduleid inner join patient on patient.pid=appointment.pid inner join doctor on schedule.docid=doctor.docid  where  patient.pid=?  and schedule.scheduledate>=? order by schedule.scheduledate asc";
+                                                $sqlmain_params=[$userid, $today];
+                                                $result= $database->execute_query($sqlmain, $sqlmain_params);
                 
                                                 if($result->num_rows==0){
                                                     echo '<tr>
@@ -362,13 +363,13 @@
                                                         $apponum
                                                         .'</td>
                                                         <td style="padding:20px;"> &nbsp;'.
-                                                        substr($title,0,30)
+                                                        e(mb_substr((string)$title,0,30))
                                                         .'</td>
                                                         <td>
-                                                        '.substr($docname,0,20).'
+                                                        '.e(mb_substr((string)$docname,0,20)).'
                                                         </td>
                                                         <td style="text-align:center;">
-                                                            '.substr($scheduledate,0,10).' '.substr($scheduletime,0,5).'
+                                                            '.e(mb_substr((string)$scheduledate,0,10)).' '.e(mb_substr((string)$scheduletime,0,5)).'
                                                         </td>
 
                 

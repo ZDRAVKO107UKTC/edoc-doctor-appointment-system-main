@@ -28,10 +28,12 @@
     if(isset($_SESSION["user"])){
         if(($_SESSION["user"])=="" or $_SESSION['usertype']!='a'){
             header("location: ../login.php");
+            exit;
         }
 
     }else{
         header("location: ../login.php");
+        exit;
     }
     
     
@@ -102,7 +104,7 @@
                     </td>
                     <td>
                         
-                        <form action="" method="post" class="header-search">
+                        <form action="" method="post" class="header-search"><?php echo csrf_field(); ?>
 
                             <input type="search" name="search" class="input-text header-searchbar" placeholder="Търсене по пациент или имейл" list="patient">&nbsp;&nbsp;
                             
@@ -114,8 +116,8 @@
                                     $row00=$list11->fetch_assoc();
                                     $d=$row00["pname"];
                                     $c=$row00["pemail"];
-                                    echo "<option value='$d'><br/>";
-                                    echo "<option value='$c'><br/>";
+                                    echo '<option value="'.e($d).'"><br/>';
+                                    echo '<option value="'.e($c).'"><br/>';
                                 };
 
                             echo ' </datalist>';
@@ -158,9 +160,11 @@
                     if($_POST){
                         $keyword=$_POST["search"];
                         
-                        $sqlmain= "select * from patient where pemail='$keyword' or pname='$keyword' or pname like '$keyword%' or pname like '%$keyword' or pname like '%$keyword%' ";
+                        $sqlmain= "select * from patient where pemail=? or pname=? or pname like ? or pname like ? or pname like ? ";
+                        $sqlmain_params=[$keyword, $keyword, "$keyword%", "%$keyword", "%$keyword%"];
                     }else{
                         $sqlmain= "select * from patient order by pid desc";
+                        $sqlmain_params=[];
 
                     }
 
@@ -212,7 +216,7 @@
                             <?php
 
                                 
-                                $result= $database->query($sqlmain);
+                                $result= $database->execute_query($sqlmain, $sqlmain_params);
 
                                 if($result->num_rows==0){
                                     echo '<tr>
@@ -243,24 +247,24 @@
                                     
                                     echo '<tr>
                                         <td> &nbsp;'.
-                                        substr($name,0,35)
+                                        e(mb_substr((string)$name,0,35))
                                         .'</td>
                                         <td>
-                                        '.substr($nic,0,12).'
+                                        '.e(mb_substr((string)$nic,0,12)).'
                                         </td>
                                         <td>
-                                            '.substr($tel,0,10).'
+                                            '.e(mb_substr((string)$tel,0,10)).'
                                         </td>
                                         <td>
-                                        '.substr($email,0,20).'
+                                        '.e(mb_substr((string)$email,0,20)).'
                                          </td>
                                         <td>
-                                        '.substr($dob,0,10).'
+                                        '.e(mb_substr((string)$dob,0,10)).'
                                         </td>
                                         <td >
                                         <div style="display:flex;justify-content: center;">
                                         
-                                        <a href="?action=view&id='.$pid.'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-view"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Преглед</font></button></a>
+                                        <a href="?action=view&id='.rawurlencode((string)$pid).'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-view"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Преглед</font></button></a>
                                        
                                         </div>
                                         </td>
@@ -287,10 +291,11 @@
     <?php 
     if($_GET){
         
-        $id=$_GET["id"];
-        $action=$_GET["action"];
-            $sqlmain= "select * from patient where pid='$id'";
-            $result= $database->query($sqlmain);
+        $id=$_GET["id"] ?? '';
+        $action=$_GET["action"] ?? '';
+            $sqlmain= "select * from patient where pid=?";
+            $sqlmain_params=[$id];
+            $result= $database->execute_query($sqlmain, $sqlmain_params);
             $row=$result->fetch_assoc();
             $name=$row["pname"];
             $email=$row["pemail"];
@@ -322,7 +327,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                    P-'.$id.'<br><br>
+                                    P-'.e($id).'<br><br>
                                 </td>
                                 
                             </tr>
@@ -335,7 +340,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                    '.$name.'<br><br>
+                                    '.e($name).'<br><br>
                                 </td>
                                 
                             </tr>
@@ -346,7 +351,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                '.$email.'<br><br>
+                                '.e($email).'<br><br>
                                 </td>
                             </tr>
                             <tr>
@@ -356,7 +361,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                '.$nic.'<br><br>
+                                '.e($nic).'<br><br>
                                 </td>
                             </tr>
                             <tr>
@@ -366,7 +371,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                '.$tele.'<br><br>
+                                '.e($tele).'<br><br>
                                 </td>
                             </tr>
                             <tr>
@@ -377,7 +382,7 @@
                             </tr>
                             <tr>
                             <td class="label-td" colspan="2">
-                            '.$address.'<br><br>
+                            '.e($address).'<br><br>
                             </td>
                             </tr>
                             <tr>
@@ -388,7 +393,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                    '.$dob.'<br><br>
+                                    '.e($dob).'<br><br>
                                 </td>
                                 
                             </tr>

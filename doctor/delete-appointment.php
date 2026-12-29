@@ -1,28 +1,12 @@
 <?php
 
-    session_start();
+session_start();
+include("../connection.php");
+$useremail = require_user('d');
 
-    if(isset($_SESSION["user"])){
-        if(($_SESSION["user"])=="" or $_SESSION['usertype']!='a'){
-            header("location: ../login.php");
-        }
+if (isset($_POST["id"])) {
+    // Only appointments in this doctor's own sessions.
+    $database->execute_query("delete appointment from appointment inner join schedule on schedule.scheduleid=appointment.scheduleid inner join doctor on doctor.docid=schedule.docid where appointment.appoid=? and doctor.docemail=?", [$_POST["id"], $useremail]);
+}
 
-    }else{
-        header("location: ../login.php");
-    }
-    
-    
-    if($_GET){
-        //import database
-        include("../connection.php");
-        $id=$_GET["id"];
-        //$result001= $database->query("select * from schedule where scheduleid=$id;");
-        //$email=($result001->fetch_assoc())["docemail"];
-        $sql= $database->query("delete from appointment where appoid='$id';");
-        //$sql= $database->query("delete from doctor where docemail='$email';");
-        //print_r($email);
-        header("location: appointment.php");
-    }
-
-
-?>
+header("location: appointment.php");

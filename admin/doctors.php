@@ -28,10 +28,12 @@
     if(isset($_SESSION["user"])){
         if(($_SESSION["user"])=="" or $_SESSION['usertype']!='a'){
             header("location: ../login.php");
+            exit;
         }
 
     }else{
         header("location: ../login.php");
+        exit;
     }
     
     
@@ -101,7 +103,7 @@
                     </td>
                     <td>
                         
-                        <form action="" method="post" class="header-search">
+                        <form action="" method="post" class="header-search"><?php echo csrf_field(); ?>
 
                             <input type="search" name="search" class="input-text header-searchbar" placeholder="Търсене по лекар или имейл" list="doctors">&nbsp;&nbsp;
                             
@@ -113,8 +115,8 @@
                                     $row00=$list11->fetch_assoc();
                                     $d=$row00["docname"];
                                     $c=$row00["docemail"];
-                                    echo "<option value='$d'><br/>";
-                                    echo "<option value='$c'><br/>";
+                                    echo '<option value="'.e($d).'"><br/>';
+                                    echo '<option value="'.e($c).'"><br/>';
                                 };
 
                             echo ' </datalist>';
@@ -164,9 +166,11 @@
                     if($_POST){
                         $keyword=$_POST["search"];
                         
-                        $sqlmain= "select * from doctor where docemail='$keyword' or docname='$keyword' or docname like '$keyword%' or docname like '%$keyword' or docname like '%$keyword%'";
+                        $sqlmain= "select * from doctor where docemail=? or docname=? or docname like ? or docname like ? or docname like ?";
+                        $sqlmain_params=[$keyword, $keyword, "$keyword%", "%$keyword", "%$keyword%"];
                     }else{
                         $sqlmain= "select * from doctor order by docid desc";
+                        $sqlmain_params=[];
 
                     }
 
@@ -206,7 +210,7 @@
                             <?php
 
                                 
-                                $result= $database->query($sqlmain);
+                                $result= $database->execute_query($sqlmain, $sqlmain_params);
 
                                 if($result->num_rows==0){
                                     echo '<tr>
@@ -232,27 +236,27 @@
                                     $name=$row["docname"];
                                     $email=$row["docemail"];
                                     $spe=$row["specialties"];
-                                    $spcil_res= $database->query("select sname from specialties where id='$spe'");
+                                    $spcil_res= $database->execute_query("select sname from specialties where id=?", [$spe]);
                                     $spcil_array= $spcil_res->fetch_assoc();
                                     $spcil_name=$spcil_array["sname"];
                                     echo '<tr>
                                         <td> &nbsp;'.
-                                        substr($name,0,30)
+                                        e(mb_substr((string)$name,0,30))
                                         .'</td>
                                         <td>
-                                        '.substr($email,0,20).'
+                                        '.e(mb_substr((string)$email,0,20)).'
                                         </td>
                                         <td>
-                                            '.substr($spcil_name,0,20).'
+                                            '.e(mb_substr((string)$spcil_name,0,20)).'
                                         </td>
 
                                         <td>
                                         <div style="display:flex;justify-content: center;">
-                                        <a href="?action=edit&id='.$docid.'&error=0" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-edit"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Редактирай</font></button></a>
+                                        <a href="?action=edit&id='.rawurlencode((string)$docid).'&error=0" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-edit"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Редактирай</font></button></a>
                                         &nbsp;&nbsp;&nbsp;
-                                        <a href="?action=view&id='.$docid.'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-view"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Преглед</font></button></a>
+                                        <a href="?action=view&id='.rawurlencode((string)$docid).'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-view"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Преглед</font></button></a>
                                        &nbsp;&nbsp;&nbsp;
-                                       <a href="?action=drop&id='.$docid.'&name='.$name.'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-delete"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Remove</font></button></a>
+                                       <a href="?action=drop&id='.rawurlencode((string)$docid).'&name='.rawurlencode((string)$name).'" class="non-style-link"><button  class="btn-primary-soft btn button-icon btn-delete"  style="padding-left: 40px;padding-top: 12px;padding-bottom: 12px;margin-top: 10px;"><font class="tn-in-text">Remove</font></button></a>
                                         </div>
                                         </td>
                                     </tr>';
@@ -278,10 +282,10 @@
     <?php 
     if($_GET){
         
-        $id=$_GET["id"];
-        $action=$_GET["action"];
+        $id=$_GET["id"] ?? '';
+        $action=$_GET["action"] ?? '';
         if($action=='drop'){
-            $nameget=$_GET["name"];
+            $nameget=$_GET["name"] ?? '';
             echo '
             <div id="popup1" class="overlay">
                     <div class="popup">
@@ -289,11 +293,11 @@
                         <h2>Сигурни ли сте?</h2>
                         <a class="close" href="doctors.php">&times;</a>
                         <div class="content">
-                            You want to delete this record<br>('.substr($nameget,0,40).').
+                            You want to delete this record<br>('.e(mb_substr((string)$nameget,0,40)).').
                             
                         </div>
                         <div style="display: flex;justify-content: center;">
-                        <a href="delete-doctor.php?id='.$id.'" class="non-style-link"><button  class="btn-primary btn"  style="display: flex;justify-content: center;align-items: center;margin:10px;padding:10px;"<font class="tn-in-text">&nbsp;Да&nbsp;</font></button></a>&nbsp;&nbsp;&nbsp;
+                        <form action="delete-doctor.php" method="POST" style="display:inline">'.csrf_field().'<input type="hidden" name="id" value="'.e($id).'"><button  class="btn-primary btn"  style="display: flex;justify-content: center;align-items: center;margin:10px;padding:10px;"><font class="tn-in-text">&nbsp;Да&nbsp;</font></button></form>&nbsp;&nbsp;&nbsp;
                         <a href="doctors.php" class="non-style-link"><button  class="btn-primary btn"  style="display: flex;justify-content: center;align-items: center;margin:10px;padding:10px;"><font class="tn-in-text">&nbsp;&nbsp;Не&nbsp;&nbsp;</font></button></a>
 
                         </div>
@@ -302,14 +306,15 @@
             </div>
             ';
         }elseif($action=='view'){
-            $sqlmain= "select * from doctor where docid='$id'";
-            $result= $database->query($sqlmain);
+            $sqlmain= "select * from doctor where docid=?";
+            $sqlmain_params=[$id];
+            $result= $database->execute_query($sqlmain, $sqlmain_params);
             $row=$result->fetch_assoc();
             $name=$row["docname"];
             $email=$row["docemail"];
             $spe=$row["specialties"];
             
-            $spcil_res= $database->query("select sname from specialties where id='$spe'");
+            $spcil_res= $database->execute_query("select sname from specialties where id=?", [$spe]);
             $spcil_array= $spcil_res->fetch_assoc();
             $spcil_name=$spcil_array["sname"];
             $nic=$row['docnic'];
@@ -341,7 +346,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                    '.$name.'<br><br>
+                                    '.e($name).'<br><br>
                                 </td>
                                 
                             </tr>
@@ -352,7 +357,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                '.$email.'<br><br>
+                                '.e($email).'<br><br>
                                 </td>
                             </tr>
                             <tr>
@@ -362,7 +367,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                '.$nic.'<br><br>
+                                '.e($nic).'<br><br>
                                 </td>
                             </tr>
                             <tr>
@@ -372,7 +377,7 @@
                             </tr>
                             <tr>
                                 <td class="label-td" colspan="2">
-                                '.$tele.'<br><br>
+                                '.e($tele).'<br><br>
                                 </td>
                             </tr>
                             <tr>
@@ -383,7 +388,7 @@
                             </tr>
                             <tr>
                             <td class="label-td" colspan="2">
-                            '.$spcil_name.'<br><br>
+                            '.e($spcil_name).'<br><br>
                             </td>
                             </tr>
                             <tr>
@@ -404,7 +409,7 @@
             </div>
             ';
         }elseif($action=='add'){
-                $error_1=$_GET["error"];
+                $error_1=$_GET["error"] ?? '';
                 $errorlist= array(
                     '1'=>'<label for="promter" class="form-label" style="color:rgb(255, 62, 62);text-align:center;">Вече има акаунт с този имейл адрес.</label>',
                     '2'=>'<label for="promter" class="form-label" style="color:rgb(255, 62, 62);text-align:center;">Грешка при потвърждение на паролата! Потвърдете отново.</label>',
@@ -435,7 +440,7 @@
                             </tr>
                             
                             <tr>
-                                <form action="add-new.php" method="POST" class="add-new-form">
+                                <form action="add-new.php" method="POST" class="add-new-form">'.csrf_field().'
                                 <td class="label-td" colspan="2">
                                     <label for="name" class="form-label">Име: </label>
                                 </td>
@@ -493,7 +498,7 @@
                                             $row00=$list11->fetch_assoc();
                                             $sn=$row00["sname"];
                                             $id00=$row00["id"];
-                                            echo "<option value=".$id00.">$sn</option><br/>";
+                                            echo '<option value="'.(int)$id00.'">'.e($sn).'</option><br/>';
                                         };
         
         
@@ -567,20 +572,21 @@
         ';
             }
         }elseif($action=='edit'){
-            $sqlmain= "select * from doctor where docid='$id'";
-            $result= $database->query($sqlmain);
+            $sqlmain= "select * from doctor where docid=?";
+            $sqlmain_params=[$id];
+            $result= $database->execute_query($sqlmain, $sqlmain_params);
             $row=$result->fetch_assoc();
             $name=$row["docname"];
             $email=$row["docemail"];
             $spe=$row["specialties"];
             
-            $spcil_res= $database->query("select sname from specialties where id='$spe'");
+            $spcil_res= $database->execute_query("select sname from specialties where id=?", [$spe]);
             $spcil_array= $spcil_res->fetch_assoc();
             $spcil_name=$spcil_array["sname"];
             $nic=$row['docnic'];
             $tele=$row['doctel'];
 
-            $error_1=$_GET["error"];
+            $error_1=$_GET["error"] ?? '';
                 $errorlist= array(
                     '1'=>'<label for="promter" class="form-label" style="color:rgb(255, 62, 62);text-align:center;">Вече има акаунт с този имейл адрес.</label>',
                     '2'=>'<label for="promter" class="form-label" style="color:rgb(255, 62, 62);text-align:center;">Грешка при потвърждение на паролата! Потвърдете отново.</label>',
@@ -608,20 +614,20 @@
                                     <tr>
                                         <td>
                                             <p style="padding: 0;margin: 0;text-align: left;font-size: 25px;font-weight: 500;">Редактиране на данните за лекар.</p>
-                                        Лекар ID : '.$id.' (Auto Generated)<br><br>
+                                        Лекар ID : '.e($id).' (Auto Generated)<br><br>
                                         </td>
                                     </tr>
                                     <tr>
                                         <td class="label-td" colspan="2">
-                                            <form action="edit-doc.php" method="POST" class="add-new-form">
+                                            <form action="edit-doc.php" method="POST" class="add-new-form">'.csrf_field().'
                                             <label for="Имейл" class="form-label">Имейл: </label>
-                                            <input type="hidden" value="'.$id.'" name="id00">
-                                            <input type="hidden" name="oldemail" value="'.$email.'" >
+                                            <input type="hidden" value="'.e($id).'" name="id00">
+                                            <input type="hidden" name="oldemail" value="'.e($email).'" >
                                         </td>
                                     </tr>
                                     <tr>
                                         <td class="label-td" colspan="2">
-                                        <input type="email" name="email" class="input-text" placeholder="Имейл адрес" value="'.$email.'" required><br>
+                                        <input type="email" name="email" class="input-text" placeholder="Имейл адрес" value="'.e($email).'" required><br>
                                         </td>
                                     </tr>
                                     <tr>
@@ -632,7 +638,7 @@
                                     </tr>
                                     <tr>
                                         <td class="label-td" colspan="2">
-                                            <input type="text" name="name" class="input-text" placeholder="Име на лекар" value="'.$name.'" required><br>
+                                            <input type="text" name="name" class="input-text" placeholder="Име на лекар" value="'.e($name).'" required><br>
                                         </td>
                                         
                                     </tr>
@@ -644,7 +650,7 @@
                                     </tr>
                                     <tr>
                                         <td class="label-td" colspan="2">
-                                            <input type="text" name="nic" class="input-text" placeholder="ЕГН" value="'.$nic.'" required><br>
+                                            <input type="text" name="nic" class="input-text" placeholder="ЕГН" value="'.e($nic).'" required><br>
                                         </td>
                                     </tr>
                                     <tr>
@@ -654,12 +660,12 @@
                                     </tr>
                                     <tr>
                                         <td class="label-td" colspan="2">
-                                            <input type="tel" name="Tele" class="input-text" placeholder="Telephone Number" value="'.$tele.'" required><br>
+                                            <input type="tel" name="Tele" class="input-text" placeholder="Telephone Number" value="'.e($tele).'" required><br>
                                         </td>
                                     </tr>
                                     <tr>
                                         <td class="label-td" colspan="2">
-                                            <label for="spec" class="form-label">Изберете специалност: (Текуща: '.$spcil_name.')</label>
+                                            <label for="spec" class="form-label">Изберете специалност: (Текуща: '.e($spcil_name).')</label>
                                             
                                         </td>
                                     </tr>
@@ -674,7 +680,7 @@
                                                     $row00=$list11->fetch_assoc();
                                                     $sn=$row00["sname"];
                                                     $id00=$row00["id"];
-                                                    echo "<option value=".$id00.">$sn</option><br/>";
+                                                    echo '<option value="'.(int)$id00.'">'.e($sn).'</option><br/>';
                                                 };
                 
                 
